@@ -1,0 +1,156 @@
+<div class="vehicles-page">
+  <app-header></app-header>
+  <div class="vehicles-container">
+    <div class="vehicles-header">
+      <h1 class="vehicles-title">MES VÉHICULES</h1>
+      <p class="vehicles-subtitle">Gérez vos véhicules et souscrivez à l'assurance</p>
+    </div>
+
+    <!-- Message d'erreur -->
+    <div class="error-message" *ngIf="error" style="color: red; margin: 15px; padding: 10px; background: #ffe6e6; border-radius: 5px; text-align: center;">
+      {{ error }}
+    </div>
+
+    <!-- Indicateur de chargement -->
+    <div class="loading-indicator" *ngIf="loading" style="text-align: center; padding: 20px;">
+      <div style="display: inline-block; padding: 10px 20px; background: #f0f0f0; border-radius: 5px;">
+        Chargement en cours...
+      </div>
+    </div>
+
+    <!-- Bouton Ajouter -->
+    <div class="add-vehicle-section">
+      <button class="btn-add-vehicle" (click)="toggleAddForm()">
+        <i class="add-icon">+</i>
+        AJOUTER UN VÉHICULE
+      </button>
+    </div>
+
+    <!-- Formulaire d'ajout -->
+    <div class="add-form-container" *ngIf="showAddForm">
+      <div class="add-form">
+        <h3 class="form-title">Ajouter un véhicule</h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="brand">Marque *</label>
+            <input type="text" id="brand" [(ngModel)]="newVehicle.brand" class="form-input" placeholder="Ex: Renault">
+          </div>
+          <div class="form-group">
+            <label for="model">Modèle *</label>
+            <input type="text" id="model" [(ngModel)]="newVehicle.model" class="form-input" placeholder="Ex: Clio">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="year">Année</label>
+            <input type="number" id="year" [(ngModel)]="newVehicle.year" class="form-input" min="1900" max="2030">
+          </div>
+          <div class="form-group">
+            <label for="plate_number">Immatriculation *</label>
+            <input type="text" id="plate_number" [(ngModel)]="newVehicle.plate_number" class="form-input" placeholder="Ex: DK 1234 AA">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="power_fiscal">Puissance fiscale</label>
+            <input type="number" id="power_fiscal" [(ngModel)]="newVehicle.power_fiscal" class="form-input" min="1" max="50">
+          </div>
+          <div class="form-group">
+            <label for="fuel_type">Carburant</label>
+            <select id="fuel_type" [(ngModel)]="newVehicle.fuel_type" class="form-input">
+              <option *ngFor="let carb of carburantOptions" [value]="carb">{{ carb }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="category">Catégorie</label>
+            <select id="category" [(ngModel)]="newVehicle.category" class="form-input">
+              <option *ngFor="let cat of categoryOptions" [value]="cat">{{ cat }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="color">Couleur</label>
+            <input type="text" id="color" [(ngModel)]="newVehicle.color" class="form-input" placeholder="Ex: Blanc">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="mileage">Kilométrage</label>
+            <input type="number" id="mileage" [(ngModel)]="newVehicle.mileage" class="form-input" min="0">
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-cancel" (click)="toggleAddForm()">Annuler</button>
+          <button class="btn-save" (click)="addVehicle()">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Liste des véhicules -->
+    <div class="vehicles-list" *ngIf="vehicles.length > 0">
+      <div class="vehicle-card" *ngFor="let vehicle of vehicles">
+        <div class="vehicle-info">
+          <div class="vehicle-header">
+            <h3 class="vehicle-title">{{ vehicle.brand }} {{ vehicle.model }}</h3>
+            <span class="vehicle-year">{{ vehicle.year }}</span>
+          </div>
+
+          <div class="vehicle-details">
+            <div class="detail-item">
+              <span class="detail-label">Immatriculation:</span>
+              <span class="detail-value">{{ vehicle.plate_number }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Puissance:</span>
+              <span class="detail-value">{{ vehicle.power_fiscal }} CV</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Carburant:</span>
+              <span class="detail-value">{{ vehicle.fuel_type }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Catégorie:</span>
+              <span class="detail-value">{{ vehicle.category }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Kilométrage:</span>
+              <span class="detail-value">{{ vehicle.mileage }} km</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="vehicle-actions">
+          <button class="btn-assurance" (click)="getAssurance(vehicle)">
+            ASSURER
+          </button>
+          <button class="btn-edit" (click)="editVehicle(vehicle)">
+            Modifier
+          </button>
+          <button class="btn-delete" (click)="deleteVehicle(vehicle.id!)">
+            Supprimer
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Message si aucun véhicule -->
+    <div class="no-vehicles" *ngIf="vehicles.length === 0 && !showAddForm">
+      <div class="no-vehicles-content">
+        <i class="no-vehicles-icon">🚗</i>
+        <h3>Aucun véhicule enregistré</h3>
+        <p>Ajoutez votre premier véhicule pour commencer</p>
+        <button class="btn-add-first" (click)="toggleAddForm()">
+          <i class="add-icon">+</i>
+          AJOUTER MON PREMIER VÉHICULE
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

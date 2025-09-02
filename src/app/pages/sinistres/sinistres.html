@@ -1,0 +1,301 @@
+<div class="sinistres-page">
+  <app-header></app-header>
+  
+  <div class="sinistres-container">
+    <div class="sinistres-header">
+      <h1 class="sinistres-title">MES SINISTRES</h1>
+      <p class="sinistres-subtitle">Déclarez et suivez vos sinistres d'assurance</p>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="stats-section" *ngIf="stats">
+      <div class="stat-card">
+        <div class="stat-number">{{ stats.total }}</div>
+        <div class="stat-label">Total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number warning">{{ stats.nouveau }}</div>
+        <div class="stat-label">Nouveaux</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number info">{{ stats.en_cours }}</div>
+        <div class="stat-label">En cours</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number success">{{ stats.valide }}</div>
+        <div class="stat-label">Validés</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number danger">{{ stats.rejete }}</div>
+        <div class="stat-label">Rejetés</div>
+      </div>
+    </div>
+
+    <!-- Bouton de déclaration -->
+    <div class="action-section">
+      <button class="btn-declare" (click)="showDeclareSinistre()">
+        <i class="icon">📝</i> Déclarer un sinistre
+      </button>
+    </div>
+
+    <!-- Filtres -->
+    <div class="filters-section">
+      <div class="search-box">
+        <input 
+          type="text" 
+          placeholder="Rechercher un sinistre..." 
+          [(ngModel)]="searchTerm"
+          (input)="loadSinistres()"
+          class="search-input">
+      </div>
+      
+      <div class="filter-controls">
+        <select [(ngModel)]="statusFilter" (change)="loadSinistres()" class="filter-select">
+          <option value="">Tous les statuts</option>
+          <option value="nouveau">Nouveau</option>
+          <option value="en_cours">En cours</option>
+          <option value="valide">Validé</option>
+          <option value="rejete">Rejeté</option>
+        </select>
+        
+        <select [(ngModel)]="typeFilter" (change)="loadSinistres()" class="filter-select">
+          <option value="">Tous les types</option>
+          <option value="collision">Collision</option>
+          <option value="vol">Vol</option>
+          <option value="incendie">Incendie</option>
+          <option value="bris">Bris</option>
+          <option value="autre">Autre</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Messages d'erreur -->
+    <div class="error-message" *ngIf="error">
+      {{ error }}
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-spinner" *ngIf="loading">
+      <div class="spinner"></div>
+      <p>Chargement en cours...</p>
+    </div>
+
+    <!-- Liste des sinistres -->
+    <div class="sinistres-list" *ngIf="!loading">
+      <div class="sinistre-card" *ngFor="let sinistre of getSinistresFiltres()">
+        <div class="sinistre-header">
+          <div class="sinistre-info">
+            <h3 class="sinistre-number">{{ sinistre.sinistre_number }}</h3>
+            <div class="sinistre-vehicle">
+              {{ sinistre.contract?.vehicle?.brand }} {{ sinistre.contract?.vehicle?.model }} - {{ sinistre.contract?.vehicle?.plate_number }}
+            </div>
+          </div>
+          <div class="sinistre-status">
+            <span class="status-badge" [class]="getStatutClass(sinistre.status)">
+              {{ getStatutText(sinistre.status) }}
+            </span>
+          </div>
+        </div>
+        
+        <div class="sinistre-details">
+          <div class="detail-row">
+            <span class="detail-label">Type :</span>
+            <span class="detail-value">{{ getTypeSinistreText(sinistre.type) }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Date :</span>
+            <span class="detail-value">{{ formatDate(sinistre.incident_date) }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Lieu :</span>
+            <span class="detail-value">{{ sinistre.location }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Montant estimé :</span>
+            <span class="detail-value amount">{{ formatCurrency(sinistre.estimated_damage) }}</span>
+          </div>
+        </div>
+        
+        <div class="sinistre-actions">
+          <button class="btn-details" (click)="showSinistreDetails(sinistre)">
+            <i class="icon">👁️</i> Détails
+          </button>
+          <button class="btn-edit" (click)="showEditSinistre(sinistre)" *ngIf="sinistre.status === 'nouveau'">
+            <i class="icon">✏️</i> Modifier
+          </button>
+          <button class="btn-delete" (click)="deleteSinistre(sinistre)" *ngIf="sinistre.status === 'nouveau'">
+            <i class="icon">🗑️</i> Supprimer
+          </button>
+        </div>
+      </div>
+      
+      <div class="no-sinistres" *ngIf="getSinistresFiltres().length === 0">
+        <p>Aucun sinistre trouvé</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de déclaration -->
+  <div class="modal-overlay" *ngIf="showDeclareModal" (click)="closeModals()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Déclarer un sinistre</h2>
+        <button class="modal-close" (click)="closeModals()">×</button>
+      </div>
+      
+      <div class="modal-body">
+        <form (ngSubmit)="declareSinistre()">
+          <div class="form-group">
+            <label>Contrat *</label>
+            <select [(ngModel)]="declareForm.contract_id" name="contract_id" required class="form-control">
+              <option value="">Sélectionner un contrat</option>
+              <option *ngFor="let contract of contracts" [value]="contract.id">
+                {{ contract.contract_number }} - {{ contract.vehicle.brand }} {{ contract.vehicle.model }}
+              </option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>Type de sinistre *</label>
+            <select [(ngModel)]="declareForm.type" name="type" required class="form-control">
+              <option *ngFor="let type of typesSinistre" [value]="type.value">{{ type.label }}</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>Date du sinistre *</label>
+            <input type="date" [(ngModel)]="declareForm.incident_date" name="incident_date" required class="form-control">
+          </div>
+          
+          <div class="form-group">
+            <label>Lieu du sinistre *</label>
+            <input type="text" [(ngModel)]="declareForm.location" name="location" required class="form-control" placeholder="Adresse du sinistre">
+          </div>
+          
+          <div class="form-group">
+            <label>Description du sinistre *</label>
+            <textarea [(ngModel)]="declareForm.description" name="description" required class="form-control" rows="4" placeholder="Décrivez les circonstances du sinistre..."></textarea>
+          </div>
+          
+          <div class="form-group">
+            <label>Montant estimé (€) *</label>
+            <input type="number" [(ngModel)]="declareForm.estimated_damage" name="estimated_damage" required class="form-control" placeholder="Montant estimé des dégâts" min="0" step="0.01">
+          </div>
+        </form>
+      </div>
+      
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="closeModals()">Annuler</button>
+        <button class="btn-submit" (click)="declareSinistre()" [disabled]="loading">
+          {{ loading ? 'Déclaration...' : 'Déclarer le sinistre' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de détails -->
+  <div class="modal-overlay" *ngIf="showDetailsModal" (click)="closeModals()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Détails du sinistre</h2>
+        <button class="modal-close" (click)="closeModals()">×</button>
+      </div>
+      
+      <div class="modal-body" *ngIf="selectedSinistre">
+        <div class="detail-section">
+          <h3>Informations générales</h3>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">Numéro :</span>
+              <span class="detail-value">{{ selectedSinistre.sinistre_number }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Statut :</span>
+              <span class="detail-value">
+                <span class="status-badge" [class]="getStatutClass(selectedSinistre.status)">
+                  {{ getStatutText(selectedSinistre.status) }}
+                </span>
+              </span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Type :</span>
+              <span class="detail-value">{{ getTypeSinistreText(selectedSinistre.type) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Date :</span>
+              <span class="detail-value">{{ formatDate(selectedSinistre.incident_date) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Lieu :</span>
+              <span class="detail-value">{{ selectedSinistre.location }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Véhicule :</span>
+              <span class="detail-value">{{ selectedSinistre.contract?.vehicle?.brand }} {{ selectedSinistre.contract?.vehicle?.model }} - {{ selectedSinistre.contract?.vehicle?.plate_number }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="detail-section">
+          <h3>Description</h3>
+          <p class="description-text">{{ selectedSinistre.description }}</p>
+        </div>
+        
+        <div class="detail-section">
+          <h3>Montants</h3>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">Montant estimé :</span>
+              <span class="detail-value amount">{{ formatCurrency(selectedSinistre.estimated_damage) }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="detail-section" *ngIf="selectedSinistre.manager_notes">
+          <h3>Notes du gestionnaire</h3>
+          <p class="notes-text">{{ selectedSinistre.manager_notes }}</p>
+        </div>
+      </div>
+      
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="closeModals()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal d'édition -->
+  <div class="modal-overlay" *ngIf="showEditModal" (click)="closeModals()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Modifier le sinistre</h2>
+        <button class="modal-close" (click)="closeModals()">×</button>
+      </div>
+      
+      <div class="modal-body">
+        <form (ngSubmit)="updateSinistre()">
+          <div class="form-group">
+            <label>Lieu du sinistre</label>
+            <input type="text" [(ngModel)]="declareForm.location" name="location" class="form-control">
+          </div>
+          
+          <div class="form-group">
+            <label>Description du sinistre</label>
+            <textarea [(ngModel)]="declareForm.description" name="description" class="form-control" rows="4"></textarea>
+          </div>
+          
+          <div class="form-group">
+            <label>Montant estimé (€)</label>
+            <input type="number" [(ngModel)]="declareForm.estimated_damage" name="estimated_damage" class="form-control" min="0" step="0.01">
+          </div>
+        </form>
+      </div>
+      
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="closeModals()">Annuler</button>
+        <button class="btn-submit" (click)="updateSinistre()" [disabled]="loading">
+          {{ loading ? 'Mise à jour...' : 'Mettre à jour' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

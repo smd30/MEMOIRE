@@ -1,0 +1,155 @@
+<div class="devis-page">
+  <app-header></app-header>
+  
+  <div class="devis-container">
+    <div class="devis-header">
+      <h1 class="devis-title">DEMANDE DE DEVIS</h1>
+      <p class="devis-subtitle">Renseignez les informations de votre véhicule et choisissez vos garanties</p>
+    </div>
+
+    <!-- Message d'erreur -->
+    <div class="error-message" *ngIf="error" style="color: red; margin: 15px; padding: 10px; background: #ffe6e6; border-radius: 5px; text-align: center;">
+      {{ error }}
+    </div>
+
+    <!-- Indicateur de chargement -->
+    <div class="loading-indicator" *ngIf="loading" style="text-align: center; padding: 20px;">
+      <div style="display: inline-block; padding: 10px 20px; background: #f0f0f0; border-radius: 5px;">
+        Calcul du devis en cours...
+      </div>
+    </div>
+
+    <div class="devis-content">
+      <!-- Formulaire de devis -->
+      <div class="devis-form-section">
+        <h2 class="section-title">Informations du véhicule</h2>
+        
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="brand">Marque *</label>
+            <input type="text" id="brand" [(ngModel)]="devisData.brand" class="form-input" placeholder="Ex: Renault">
+          </div>
+          
+          <div class="form-group">
+            <label for="model">Modèle *</label>
+            <input type="text" id="model" [(ngModel)]="devisData.model" class="form-input" placeholder="Ex: Clio">
+          </div>
+          
+          <div class="form-group">
+            <label for="year">Année</label>
+            <input type="number" id="year" [(ngModel)]="devisData.year" class="form-input" min="1900" max="2030">
+          </div>
+          
+          <div class="form-group">
+            <label for="plate_number">Immatriculation *</label>
+            <input type="text" id="plate_number" [(ngModel)]="devisData.plate_number" class="form-input" placeholder="Ex: DK 1234 AA">
+          </div>
+          
+          <div class="form-group">
+            <label for="power_fiscal">Puissance fiscale</label>
+            <input type="number" id="power_fiscal" [(ngModel)]="devisData.power_fiscal" class="form-input" min="1" max="50">
+          </div>
+          
+          <div class="form-group">
+            <label for="category">Catégorie</label>
+            <select id="category" [(ngModel)]="devisData.category" class="form-input">
+              <option *ngFor="let cat of categoryOptions" [value]="cat">{{ cat }}</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="fuel_type">Carburant</label>
+            <select id="fuel_type" [(ngModel)]="devisData.fuel_type" class="form-input">
+              <option *ngFor="let carb of carburantOptions" [value]="carb">{{ carb }}</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="mileage">Kilométrage</label>
+            <input type="number" id="mileage" [(ngModel)]="devisData.mileage" class="form-input" min="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- Sélection des garanties -->
+      <div class="garanties-section">
+        <h2 class="section-title">Choisissez vos garanties</h2>
+        <div class="garanties-grid">
+          <div class="garantie-card" *ngFor="let garantie of garanties" 
+               [class.selected]="selectedGaranties.includes(garantie.id)"
+               (click)="toggleGarantie(garantie.id)">
+            <div class="garantie-header">
+              <h3 class="garantie-title">{{ garantie.display_name }}</h3>
+              <div class="garantie-coefficient">Coeff: {{ garantie.coefficient }}</div>
+            </div>
+            <p class="garantie-description">{{ garantie.description }}</p>
+            <div class="garantie-checkbox">
+              <input type="checkbox" [checked]="selectedGaranties.includes(garantie.id)" readonly>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sélection de la compagnie -->
+      <div class="compagnies-section">
+        <h2 class="section-title">Choisissez votre compagnie d'assurance</h2>
+        <div class="compagnies-grid">
+          <div class="compagnie-card" *ngFor="let compagnie of compagnies"
+               [class.selected]="selectedCompagnie === compagnie.id"
+               (click)="selectCompagnie(compagnie.id)">
+            <h3 class="compagnie-title">{{ compagnie.name }}</h3>
+            <p class="compagnie-description">{{ compagnie.description }}</p>
+            <div class="compagnie-checkbox">
+              <input type="radio" [checked]="selectedCompagnie === compagnie.id" readonly>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Boutons d'action -->
+      <div class="devis-actions">
+        <button class="btn-calculate" (click)="calculateDevis()" [disabled]="loading">
+          <span *ngIf="!loading">Calculer le devis</span>
+          <span *ngIf="loading">Calcul en cours...</span>
+        </button>
+        <button class="btn-reset" (click)="resetForm()">Réinitialiser</button>
+      </div>
+    </div>
+
+    <!-- Résultat du devis -->
+    <div class="devis-result" *ngIf="devisResult">
+      <h2 class="section-title">Résultat du devis</h2>
+      <div class="result-card">
+        <div class="result-header">
+          <h3>Devis d'assurance</h3>
+          <div class="result-status" [class]="devisResult.statut">{{ devisResult.statut }}</div>
+        </div>
+        
+        <div class="result-details">
+          <div class="result-item">
+            <span class="label">Prime annuelle :</span>
+            <span class="value">{{ devisResult.montant | currency:'EUR' }}</span>
+          </div>
+          <div class="result-item">
+            <span class="label">Prime mensuelle :</span>
+            <span class="value">{{ devisResult.montant / 12 | currency:'EUR' }}</span>
+          </div>
+          <div class="result-item">
+            <span class="label">Garanties sélectionnées :</span>
+            <span class="value">{{ selectedGaranties.length }}</span>
+          </div>
+          <div class="result-item">
+            <span class="label">Compagnie :</span>
+            <span class="value">{{ getCompagnieName(selectedCompagnie) }}</span>
+          </div>
+        </div>
+        
+        <div class="result-actions">
+          <button class="btn-souscrire" (click)="souscrire()">
+            Souscrire maintenant
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

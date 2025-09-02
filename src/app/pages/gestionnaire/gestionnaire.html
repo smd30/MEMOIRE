@@ -1,0 +1,520 @@
+<div class="gestionnaire-page">
+  <app-header></app-header>
+  
+  <div class="gestionnaire-container">
+    <div class="gestionnaire-header">
+      <h1 class="gestionnaire-title">Interface Gestionnaire</h1>
+      <p class="gestionnaire-subtitle">Tableau de bord et gestion des contrats, sinistres et utilisateurs</p>
+    </div>
+
+    <!-- Navigation des onglets -->
+    <div class="tabs-navigation">
+      <button 
+        class="tab-button" 
+        [class.active]="activeTab === 'dashboard'"
+        (click)="setActiveTab('dashboard')">
+        <i class="icon">📊</i> Tableau de bord
+      </button>
+      <button 
+        class="tab-button" 
+        [class.active]="activeTab === 'contracts'"
+        (click)="setActiveTab('contracts')">
+        <i class="icon">📋</i> Contrats
+      </button>
+      <button 
+        class="tab-button" 
+        [class.active]="activeTab === 'sinistres'"
+        (click)="setActiveTab('sinistres')">
+        <i class="icon">🚨</i> Sinistres
+      </button>
+      <button 
+        class="tab-button" 
+        [class.active]="activeTab === 'users'"
+        (click)="setActiveTab('users')">
+        <i class="icon">👥</i> Utilisateurs
+      </button>
+    </div>
+
+    <!-- Messages d'erreur -->
+    <div class="error-message" *ngIf="error">
+      {{ error }}
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-spinner" *ngIf="loading">
+      <div class="spinner"></div>
+      <p>Chargement en cours...</p>
+    </div>
+
+    <!-- Contenu des onglets -->
+    <div class="tab-content" *ngIf="!loading">
+
+      <!-- Tableau de bord -->
+      <div class="dashboard-tab" *ngIf="activeTab === 'dashboard' && dashboardStats">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">📋</div>
+            <div class="stat-content">
+              <div class="stat-number">{{ dashboardStats.total_contracts }}</div>
+              <div class="stat-label">Total Contrats</div>
+            </div>
+          </div>
+          
+          <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-content">
+              <div class="stat-number">{{ dashboardStats.active_contracts }}</div>
+              <div class="stat-label">Contrats Actifs</div>
+            </div>
+          </div>
+          
+          <div class="stat-card">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-content">
+              <div class="stat-number">{{ dashboardStats.expired_contracts }}</div>
+              <div class="stat-label">Contrats Expirés</div>
+            </div>
+          </div>
+          
+          <div class="stat-card">
+            <div class="stat-icon">🚨</div>
+            <div class="stat-content">
+              <div class="stat-number">{{ dashboardStats.total_sinistres }}</div>
+              <div class="stat-label">Total Sinistres</div>
+            </div>
+          </div>
+          
+          <div class="stat-card">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-content">
+              <div class="stat-number">{{ dashboardStats.pending_sinistres }}</div>
+              <div class="stat-label">Sinistres en Attente</div>
+            </div>
+          </div>
+          
+          <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-content">
+              <div class="stat-number">{{ dashboardStats.total_users }}</div>
+              <div class="stat-label">Total Utilisateurs</div>
+            </div>
+          </div>
+          
+          <div class="stat-card">
+            <div class="stat-icon">💰</div>
+            <div class="stat-content">
+              <div class="stat-number">{{ formatCurrency(dashboardStats.total_revenue) }}</div>
+              <div class="stat-label">Revenus Totaux</div>
+            </div>
+          </div>
+          
+          <div class="stat-card">
+            <div class="stat-icon">📈</div>
+            <div class="stat-content">
+              <div class="stat-number">{{ formatCurrency(dashboardStats.monthly_revenue) }}</div>
+              <div class="stat-label">Revenus Mensuels</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <h3>Actions Rapides</h3>
+          <div class="actions-grid">
+            <button class="action-button" (click)="setActiveTab('contracts')">
+              <i class="icon">📋</i> Gérer les Contrats
+            </button>
+            <button class="action-button" (click)="setActiveTab('sinistres')">
+              <i class="icon">🚨</i> Traiter les Sinistres
+            </button>
+            <button class="action-button" (click)="setActiveTab('users')">
+              <i class="icon">👥</i> Gérer les Utilisateurs
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contrats -->
+      <div class="contracts-tab" *ngIf="activeTab === 'contracts'">
+        <div class="section-header">
+          <h2>Gestion des Contrats</h2>
+          <div class="filters">
+            <input 
+              type="text" 
+              placeholder="Rechercher un contrat..." 
+              [(ngModel)]="contractFilters.search"
+              (input)="loadContracts()"
+              class="search-input">
+            <select [(ngModel)]="contractFilters.status" (change)="loadContracts()" class="filter-select">
+              <option value="">Tous les statuts</option>
+              <option value="draft">Brouillon</option>
+              <option value="active">Actif</option>
+              <option value="expired">Expiré</option>
+              <option value="cancelled">Annulé</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="data-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Numéro</th>
+                <th>Client</th>
+                <th>Véhicule</th>
+                <th>Statut</th>
+                <th>Montant</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let contract of contracts">
+                <td>{{ contract.contract_number }}</td>
+                <td>{{ contract.user?.name }}</td>
+                <td>{{ contract.vehicle?.brand }} {{ contract.vehicle?.model }}</td>
+                <td>
+                  <span class="status-badge" [class]="getStatusClass(contract.status)">
+                    {{ getStatusText(contract.status) }}
+                  </span>
+                </td>
+                <td>{{ formatCurrency(contract.total_premium) }}</td>
+                <td>
+                  <button class="btn-details" (click)="showContractDetailsModal(contract)">
+                    <i class="icon">👁️</i>
+                  </button>
+                  <button class="btn-cancel" (click)="showCancelContractModal(contract)" *ngIf="contract.status === 'active'">
+                    <i class="icon">❌</i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Sinistres -->
+      <div class="sinistres-tab" *ngIf="activeTab === 'sinistres'">
+        <div class="section-header">
+          <h2>Gestion des Sinistres</h2>
+          <div class="filters">
+            <input 
+              type="text" 
+              placeholder="Rechercher un sinistre..." 
+              [(ngModel)]="sinistreFilters.search"
+              (input)="loadSinistres()"
+              class="search-input">
+            <select [(ngModel)]="sinistreFilters.status" (change)="loadSinistres()" class="filter-select">
+              <option value="">Tous les statuts</option>
+              <option value="nouveau">Nouveau</option>
+              <option value="en_cours">En cours</option>
+              <option value="valide">Validé</option>
+              <option value="rejete">Rejeté</option>
+            </select>
+            <select [(ngModel)]="sinistreFilters.type" (change)="loadSinistres()" class="filter-select">
+              <option value="">Tous les types</option>
+              <option value="collision">Collision</option>
+              <option value="vol">Vol</option>
+              <option value="incendie">Incendie</option>
+              <option value="bris">Bris</option>
+              <option value="autre">Autre</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="data-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Numéro</th>
+                <th>Client</th>
+                <th>Type</th>
+                <th>Statut</th>
+                <th>Montant Estimé</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let sinistre of sinistres">
+                <td>{{ sinistre.sinistre_number }}</td>
+                <td>{{ sinistre.user?.name }}</td>
+                <td>{{ sinistre.type }}</td>
+                <td>
+                  <span class="status-badge" [class]="getStatusClass(sinistre.status)">
+                    {{ getStatusText(sinistre.status) }}
+                  </span>
+                </td>
+                <td>{{ formatCurrency(sinistre.estimated_damage) }}</td>
+                <td>
+                  <button class="btn-details" (click)="showSinistreDetailsModal(sinistre)">
+                    <i class="icon">👁️</i>
+                  </button>
+                  <button class="btn-edit" (click)="openUpdateSinistreModal(sinistre)">
+                    <i class="icon">✏️</i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Utilisateurs -->
+      <div class="users-tab" *ngIf="activeTab === 'users'">
+        <div class="section-header">
+          <h2>Gestion des Utilisateurs</h2>
+          <div class="filters">
+            <input 
+              type="text" 
+              placeholder="Rechercher un utilisateur..." 
+              [(ngModel)]="userFilters.search"
+              (input)="loadUsers()"
+              class="search-input">
+            <select [(ngModel)]="userFilters.is_active" (change)="loadUsers()" class="filter-select">
+              <option value="">Tous les statuts</option>
+              <option value="1">Actif</option>
+              <option value="0">Inactif</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="data-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Email</th>
+                <th>Téléphone</th>
+                <th>Ville</th>
+                <th>Date d'inscription</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let user of users">
+                <td>{{ user.name }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.phone }}</td>
+                <td>{{ user.city }}</td>
+                <td>{{ formatDate(user.created_at) }}</td>
+                <td>
+                  <button class="btn-details" (click)="showUserDetailsModal(user)">
+                    <i class="icon">👁️</i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Détails Contrat -->
+  <div class="modal-overlay" *ngIf="showContractDetails" (click)="closeModals()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Détails du Contrat</h2>
+        <button class="modal-close" (click)="closeModals()">×</button>
+      </div>
+      
+      <div class="modal-body" *ngIf="selectedContract">
+        <div class="detail-section">
+          <h3>Informations générales</h3>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">Numéro :</span>
+              <span class="detail-value">{{ selectedContract.contract_number }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Statut :</span>
+              <span class="detail-value">
+                <span class="status-badge" [class]="getStatusClass(selectedContract.status)">
+                  {{ getStatusText(selectedContract.status) }}
+                </span>
+              </span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Client :</span>
+              <span class="detail-value">{{ selectedContract.user?.name }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Véhicule :</span>
+              <span class="detail-value">{{ selectedContract.vehicle?.brand }} {{ selectedContract.vehicle?.model }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Période :</span>
+              <span class="detail-value">{{ formatDate(selectedContract.start_date) }} - {{ formatDate(selectedContract.end_date) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Montant total :</span>
+              <span class="detail-value">{{ formatCurrency(selectedContract.total_premium) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="closeModals()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Annulation Contrat -->
+  <div class="modal-overlay" *ngIf="showCancelModal" (click)="closeModals()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Annuler le Contrat</h2>
+        <button class="modal-close" (click)="closeModals()">×</button>
+      </div>
+      
+      <div class="modal-body">
+        <p>Êtes-vous sûr de vouloir annuler le contrat <strong>{{ selectedContract?.contract_number }}</strong> ?</p>
+        <div class="form-group">
+          <label>Raison de l'annulation *</label>
+          <textarea [(ngModel)]="cancelReason" class="form-control" rows="4" placeholder="Expliquez la raison de l'annulation..."></textarea>
+        </div>
+      </div>
+      
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="closeModals()">Annuler</button>
+        <button class="btn-submit" (click)="cancelContract()" [disabled]="!cancelReason || loading">
+          {{ loading ? 'Annulation...' : 'Confirmer l\'annulation' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Détails Sinistre -->
+  <div class="modal-overlay" *ngIf="showSinistreDetails" (click)="closeModals()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Détails du Sinistre</h2>
+        <button class="modal-close" (click)="closeModals()">×</button>
+      </div>
+      
+      <div class="modal-body" *ngIf="selectedSinistre">
+        <div class="detail-section">
+          <h3>Informations générales</h3>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">Numéro :</span>
+              <span class="detail-value">{{ selectedSinistre.sinistre_number }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Statut :</span>
+              <span class="detail-value">
+                <span class="status-badge" [class]="getStatusClass(selectedSinistre.status)">
+                  {{ getStatusText(selectedSinistre.status) }}
+                </span>
+              </span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Client :</span>
+              <span class="detail-value">{{ selectedSinistre.user?.name }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Type :</span>
+              <span class="detail-value">{{ selectedSinistre.type }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Date :</span>
+              <span class="detail-value">{{ formatDate(selectedSinistre.incident_date) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Montant estimé :</span>
+              <span class="detail-value">{{ formatCurrency(selectedSinistre.estimated_damage) }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="detail-section">
+          <h3>Description</h3>
+          <p>{{ selectedSinistre.description }}</p>
+        </div>
+      </div>
+      
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="closeModals()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Mise à jour Sinistre -->
+  <div class="modal-overlay" *ngIf="showUpdateSinistreModal" (click)="closeModals()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Mettre à jour le Sinistre</h2>
+        <button class="modal-close" (click)="closeModals()">×</button>
+      </div>
+      
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Statut</label>
+          <select [(ngModel)]="updateSinistreForm.status" class="form-control">
+            <option value="nouveau">Nouveau</option>
+            <option value="en_cours">En cours</option>
+            <option value="valide">Validé</option>
+            <option value="rejete">Rejeté</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label>Notes du gestionnaire</label>
+          <textarea [(ngModel)]="updateSinistreForm.manager_notes" class="form-control" rows="4" placeholder="Ajoutez vos notes..."></textarea>
+        </div>
+      </div>
+      
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="closeModals()">Annuler</button>
+        <button class="btn-submit" (click)="updateSinistre()" [disabled]="loading">
+          {{ loading ? 'Mise à jour...' : 'Mettre à jour' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Détails Utilisateur -->
+  <div class="modal-overlay" *ngIf="showUserDetails" (click)="closeModals()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Détails de l'Utilisateur</h2>
+        <button class="modal-close" (click)="closeModals()">×</button>
+      </div>
+      
+      <div class="modal-body" *ngIf="selectedUser">
+        <div class="detail-section">
+          <h3>Informations personnelles</h3>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">Nom :</span>
+              <span class="detail-value">{{ selectedUser.name }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Email :</span>
+              <span class="detail-value">{{ selectedUser.email }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Téléphone :</span>
+              <span class="detail-value">{{ selectedUser.phone }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Adresse :</span>
+              <span class="detail-value">{{ selectedUser.address }}, {{ selectedUser.city }} {{ selectedUser.postal_code }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Date de naissance :</span>
+              <span class="detail-value">{{ formatDate(selectedUser.date_of_birth) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Profession :</span>
+              <span class="detail-value">{{ selectedUser.profession }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="closeModals()">Fermer</button>
+      </div>
+    </div>
+  </div>
+</div>

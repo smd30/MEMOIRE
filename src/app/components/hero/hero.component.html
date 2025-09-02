@@ -1,0 +1,56 @@
+<section class="hero-section">
+  <div class="hero-content">
+    <div class="hero-text">
+      <h1 class="hero-title">
+        Souscrivez votre<br>
+        assurance en ligne<br>
+        et recevez attestation<br>
+        rapidement
+      </h1>
+      <div class="hero-buttons">
+        <button class="btn-devis" (click)="getDevis()">
+          DEVIS
+        </button>
+        <button class="btn-souscrire" (click)="souscrire()">
+          SOUSCRIRE
+        </button>
+      </div>
+    </div>
+    <div class="hero-image">
+      <div class="car-container">
+                  <img src="assets/images/S8.png" alt="Voiture d'assurance" class="car-image">
+        <div class="phone-overlay">
+          <div class="phone-screen">
+            <div class="phone-header">L'ASSURANCE DIGITALE</div>
+            <div class="attestation">
+              <h3>ATTESTATION D'ASSURANCE</h3>
+              <div class="attestation-details">
+                <div class="detail-row">
+                  <span class="label">N° IMM</span>
+                  <span class="value">DK 0001 AA</span>
+                </div>
+                <div class="detail-row">
+                  <span class="label">GENRE</span>
+                  <span class="value">VOITURE (4 Roues)</span>
+                </div>
+                <div class="detail-row">
+                  <span class="label">MARQUE</span>
+                  <span class="value">RENAULT</span>
+                </div>
+              </div>
+              <div class="attestation-number">
+                <div class="detail-row">
+                  <span class="label">N° d'attestation</span>
+                  <span class="value">SN 005 7947974</span>
+                </div>
+              </div>
+              <div class="qr-code">
+                <canvas #qrCodeCanvas width="120" height="120"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

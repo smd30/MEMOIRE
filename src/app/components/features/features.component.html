@@ -1,0 +1,30 @@
+<section class="features">
+  <div class="container">
+    <div class="features-header">
+      <h2 class="section-title">Pourquoi choisir <span class="highlight">KDSAssur</span> ?</h2>
+      <p class="section-subtitle">
+        Nous vous offrons une protection complète et personnalisée pour votre véhicule 
+        avec un service client exceptionnel.
+      </p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card" *ngFor="let feature of features">
+        <div class="feature-icon" [style.color]="feature.color">
+          <i [class]="feature.icon"></i>
+        </div>
+        <h3 class="feature-title">{{ feature.title }}</h3>
+        <p class="feature-description">{{ feature.description }}</p>
+      </div>
+    </div>
+
+    <div class="cta-section">
+      <h3 class="cta-title">Prêt à commencer ?</h3>
+      <p class="cta-subtitle">Obtenez votre devis gratuit en moins de 2 minutes</p>
+      <button class="btn btn-primary btn-cta">
+        <i class="fas fa-calculator"></i>
+        OBTENIR MON DEVIS
+      </button>
+    </div>
+  </div>
+</section>

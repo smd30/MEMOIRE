@@ -1,0 +1,656 @@
+<app-header></app-header>
+
+<div class="admin-container">
+  <!-- En-tête de la page -->
+  <div class="page-header">
+    <h1>Interface Administrateur</h1>
+    <p>Gestion complète du système et des utilisateurs</p>
+  </div>
+
+  <!-- Navigation par onglets -->
+  <div class="tab-navigation">
+    <button 
+      class="tab-button" 
+      [class.active]="activeTab === 'dashboard'"
+      (click)="setActiveTab('dashboard')">
+      <i class="fas fa-chart-line"></i>
+      Tableau de bord
+    </button>
+    <button 
+      class="tab-button" 
+      [class.active]="activeTab === 'users'"
+      (click)="setActiveTab('users')">
+      <i class="fas fa-users"></i>
+      Utilisateurs
+    </button>
+    <button 
+      class="tab-button" 
+      [class.active]="activeTab === 'logs'"
+      (click)="setActiveTab('logs')">
+      <i class="fas fa-file-alt"></i>
+      Logs système
+    </button>
+    <button 
+      class="tab-button" 
+      [class.active]="activeTab === 'backups'"
+      (click)="setActiveTab('backups')">
+      <i class="fas fa-database"></i>
+      Sauvegardes
+    </button>
+    <button 
+      class="tab-button" 
+      [class.active]="activeTab === 'config'"
+      (click)="setActiveTab('config')">
+      <i class="fas fa-cog"></i>
+      Configuration
+    </button>
+  </div>
+
+  <!-- Indicateur de chargement -->
+  <div *ngIf="loading" class="loading-overlay">
+    <div class="loading-spinner"></div>
+    <p>Chargement en cours...</p>
+  </div>
+
+  <!-- Messages d'erreur -->
+  <div *ngIf="error" class="error-message">
+    <i class="fas fa-exclamation-triangle"></i>
+    {{ error }}
+    <button (click)="error = ''" class="close-error">×</button>
+  </div>
+
+  <!-- Contenu des onglets -->
+  <div class="tab-content">
+    
+    <!-- Tableau de bord -->
+    <div *ngIf="activeTab === 'dashboard'" class="dashboard-tab">
+      <div class="stats-grid">
+        <!-- Statistiques principales -->
+        <div class="stat-card">
+          <div class="stat-icon users-icon">
+            <i class="fas fa-users"></i>
+          </div>
+          <div class="stat-content">
+            <h3>{{ dashboardStats?.total_users || 0 }}</h3>
+            <p>Utilisateurs totaux</p>
+            <small>{{ dashboardStats?.active_users || 0 }} actifs</small>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon contracts-icon">
+            <i class="fas fa-file-contract"></i>
+          </div>
+          <div class="stat-content">
+            <h3>{{ dashboardStats?.total_contracts || 0 }}</h3>
+            <p>Contrats totaux</p>
+            <small>Revenus: {{ formatCurrency(dashboardStats?.total_revenue || 0) }}</small>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon sinistres-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+          </div>
+          <div class="stat-content">
+            <h3>{{ dashboardStats?.total_sinistres || 0 }}</h3>
+            <p>Sinistres totaux</p>
+            <small>En cours de traitement</small>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon revenue-icon">
+            <i class="fas fa-euro-sign"></i>
+          </div>
+          <div class="stat-content">
+            <h3>{{ formatCurrency(dashboardStats?.monthly_revenue || 0) }}</h3>
+            <p>Revenus mensuels</p>
+            <small>{{ dashboardStats?.new_users_this_month || 0 }} nouveaux utilisateurs</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Statistiques système -->
+      <div class="system-stats-section">
+        <h2>Statistiques système</h2>
+        <div class="system-stats-grid">
+          <div class="system-stat-card">
+            <h4>Santé du système</h4>
+            <div class="health-indicator" [class]="getSystemHealthClass(dashboardStats?.system_health || 'good')">
+              {{ getSystemHealthText(dashboardStats?.system_health || 'good') }}
+            </div>
+          </div>
+
+          <div class="system-stat-card">
+            <h4>Utilisation CPU</h4>
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="systemStats?.cpu_usage || 0"></div>
+            </div>
+            <span>{{ systemStats?.cpu_usage || 0 }}%</span>
+          </div>
+
+          <div class="system-stat-card">
+            <h4>Utilisation mémoire</h4>
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="systemStats?.memory_usage || 0"></div>
+            </div>
+            <span>{{ systemStats?.memory_usage || 0 }}%</span>
+          </div>
+
+          <div class="system-stat-card">
+            <h4>Utilisation disque</h4>
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="systemStats?.disk_usage || 0"></div>
+            </div>
+            <span>{{ systemStats?.disk_usage || 0 }}%</span>
+          </div>
+
+          <div class="system-stat-card">
+            <h4>Connexions actives</h4>
+            <span class="connection-count">{{ systemStats?.active_connections || 0 }}</span>
+          </div>
+
+          <div class="system-stat-card">
+            <h4>Temps de fonctionnement</h4>
+            <span>{{ systemStats?.uptime || 'N/A' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions rapides -->
+      <div class="quick-actions">
+        <h2>Actions rapides</h2>
+        <div class="action-buttons">
+          <button class="action-btn" (click)="createBackup()">
+            <i class="fas fa-download"></i>
+            Créer une sauvegarde
+          </button>
+          <button class="action-btn" (click)="clearCache()">
+            <i class="fas fa-broom"></i>
+            Effacer le cache
+          </button>
+          <button class="action-btn" (click)="putSystemInMaintenance(!systemConfig?.maintenance_mode)">
+            <i class="fas fa-tools"></i>
+            {{ systemConfig?.maintenance_mode ? 'Désactiver' : 'Activer' }} la maintenance
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Utilisateurs -->
+    <div *ngIf="activeTab === 'users'" class="users-tab">
+      <div class="section-header">
+        <h2>Gestion des utilisateurs</h2>
+        <button class="btn-primary" (click)="openCreateUserModal()">
+          <i class="fas fa-plus"></i>
+          Nouvel utilisateur
+        </button>
+      </div>
+
+      <!-- Filtres -->
+      <div class="filters-section">
+        <div class="filter-group">
+          <input 
+            type="text" 
+            placeholder="Rechercher par nom, email ou téléphone..."
+            [(ngModel)]="userFilters.search"
+            (input)="loadUsers()">
+        </div>
+        <div class="filter-group">
+          <select [(ngModel)]="userFilters.is_active" (change)="loadUsers()">
+            <option value="">Tous les statuts</option>
+            <option value="1">Actifs</option>
+            <option value="0">Inactifs</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Liste des utilisateurs -->
+      <div class="users-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Email</th>
+              <th>Téléphone</th>
+              <th>Ville</th>
+              <th>Statut</th>
+              <th>Date d'inscription</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of users">
+              <td>{{ user.name }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.phone }}</td>
+              <td>{{ user.city }}</td>
+              <td>
+                <span class="status-badge" [class]="user.is_active ? 'status-active' : 'status-inactive'">
+                  {{ user.is_active ? 'Actif' : 'Inactif' }}
+                </span>
+              </td>
+              <td>{{ formatDate(user.created_at) }}</td>
+              <td class="actions">
+                <button class="btn-icon" (click)="showUserDetailsModal(user)" title="Voir détails">
+                  <i class="fas fa-eye"></i>
+                </button>
+                <button class="btn-icon" (click)="openEditUserModal(user)" title="Modifier">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn-icon" (click)="toggleUserStatus(user)" title="Basculer statut">
+                  <i class="fas fa-toggle-on" *ngIf="user.is_active"></i>
+                  <i class="fas fa-toggle-off" *ngIf="!user.is_active"></i>
+                </button>
+                <button class="btn-icon danger" (click)="openDeleteUserModal(user)" title="Supprimer">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Logs système -->
+    <div *ngIf="activeTab === 'logs'" class="logs-tab">
+      <div class="section-header">
+        <h2>Logs système</h2>
+        <button class="btn-danger" (click)="clearLogs()">
+          <i class="fas fa-trash"></i>
+          Effacer tous les logs
+        </button>
+      </div>
+
+      <!-- Filtres -->
+      <div class="filters-section">
+        <div class="filter-group">
+          <select [(ngModel)]="logFilters.level" (change)="loadSystemLogs()">
+            <option value="">Tous les niveaux</option>
+            <option value="emergency">Urgence</option>
+            <option value="alert">Alerte</option>
+            <option value="critical">Critique</option>
+            <option value="error">Erreur</option>
+            <option value="warning">Avertissement</option>
+            <option value="notice">Notice</option>
+            <option value="info">Information</option>
+            <option value="debug">Debug</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <input 
+            type="text" 
+            placeholder="Rechercher dans les messages..."
+            [(ngModel)]="logFilters.search"
+            (input)="loadSystemLogs()">
+        </div>
+      </div>
+
+      <!-- Liste des logs -->
+      <div class="logs-list">
+        <div *ngFor="let log of systemLogs" class="log-entry" [class]="getLogLevelClass(log.level)">
+          <div class="log-header">
+            <span class="log-level">{{ getLogLevelText(log.level) }}</span>
+            <span class="log-time">{{ formatDateTime(log.created_at) }}</span>
+          </div>
+          <div class="log-message">{{ log.message }}</div>
+          <div *ngIf="log.context" class="log-context">
+            <pre>{{ log.context | json }}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sauvegardes -->
+    <div *ngIf="activeTab === 'backups'" class="backups-tab">
+      <div class="section-header">
+        <h2>Gestion des sauvegardes</h2>
+        <button class="btn-primary" (click)="createBackup()">
+          <i class="fas fa-plus"></i>
+          Créer une sauvegarde
+        </button>
+      </div>
+
+      <!-- Liste des sauvegardes -->
+      <div class="backups-list">
+        <div *ngFor="let backup of backups" class="backup-item">
+          <div class="backup-info">
+            <h4>{{ backup.filename }}</h4>
+            <p>Taille: {{ backup.size }}</p>
+            <p>Créée le: {{ backup.created_at }}</p>
+            <span class="backup-status" [class]="backup.status">{{ backup.status }}</span>
+          </div>
+          <div class="backup-actions">
+            <button class="btn-secondary" (click)="restoreBackup(backup.id)">
+              <i class="fas fa-undo"></i>
+              Restaurer
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Configuration -->
+    <div *ngIf="activeTab === 'config'" class="config-tab">
+      <div class="section-header">
+        <h2>Configuration système</h2>
+        <button class="btn-primary" (click)="openConfigModal()">
+          <i class="fas fa-edit"></i>
+          Modifier la configuration
+        </button>
+      </div>
+
+      <!-- Configuration actuelle -->
+      <div class="config-display" *ngIf="systemConfig">
+        <div class="config-item">
+          <label>Nom de l'application:</label>
+          <span>{{ systemConfig.app_name }}</span>
+        </div>
+        <div class="config-item">
+          <label>Version:</label>
+          <span>{{ systemConfig.app_version }}</span>
+        </div>
+        <div class="config-item">
+          <label>Mode maintenance:</label>
+          <span [class]="systemConfig.maintenance_mode ? 'status-warning' : 'status-success'">
+            {{ systemConfig.maintenance_mode ? 'Activé' : 'Désactivé' }}
+          </span>
+        </div>
+        <div class="config-item">
+          <label>Taille max des fichiers:</label>
+          <span>{{ systemConfig.max_file_size }}</span>
+        </div>
+        <div class="config-item">
+          <label>Timeout de session:</label>
+          <span>{{ systemConfig.session_timeout }} minutes</span>
+        </div>
+        <div class="config-item">
+          <label>Notifications email:</label>
+          <span [class]="systemConfig.email_notifications ? 'status-success' : 'status-warning'">
+            {{ systemConfig.email_notifications ? 'Activées' : 'Désactivées' }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modals -->
+<!-- Modal détails utilisateur -->
+<div *ngIf="showUserDetails" class="modal-overlay" (click)="closeModals()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Détails de l'utilisateur</h3>
+      <button class="close-btn" (click)="closeModals()">×</button>
+    </div>
+    <div class="modal-body" *ngIf="selectedUser">
+      <div class="user-details">
+        <div class="detail-row">
+          <label>Nom:</label>
+          <span>{{ selectedUser.name }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Email:</label>
+          <span>{{ selectedUser.email }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Téléphone:</label>
+          <span>{{ selectedUser.phone }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Adresse:</label>
+          <span>{{ selectedUser.address }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Ville:</label>
+          <span>{{ selectedUser.city }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Code postal:</label>
+          <span>{{ selectedUser.postal_code }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Date de naissance:</label>
+          <span>{{ formatDate(selectedUser.date_of_birth) }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Genre:</label>
+          <span>{{ selectedUser.gender === 'M' ? 'Masculin' : 'Féminin' }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Nationalité:</label>
+          <span>{{ selectedUser.nationality }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Profession:</label>
+          <span>{{ selectedUser.profession }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Revenus annuels:</label>
+          <span>{{ formatCurrency(selectedUser.annual_income) }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Statut:</label>
+          <span [class]="selectedUser.is_active ? 'status-active' : 'status-inactive'">
+            {{ selectedUser.is_active ? 'Actif' : 'Inactif' }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal création utilisateur -->
+<div *ngIf="showCreateUserModal" class="modal-overlay" (click)="closeModals()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Créer un nouvel utilisateur</h3>
+      <button class="close-btn" (click)="closeModals()">×</button>
+    </div>
+    <div class="modal-body">
+      <form (ngSubmit)="createUser()">
+        <div class="form-group">
+          <label>Nom *</label>
+          <input type="text" [(ngModel)]="createUserForm.name" name="name" required>
+        </div>
+        <div class="form-group">
+          <label>Email *</label>
+          <input type="email" [(ngModel)]="createUserForm.email" name="email" required>
+        </div>
+        <div class="form-group">
+          <label>Mot de passe *</label>
+          <input type="password" [(ngModel)]="createUserForm.password" name="password" required>
+        </div>
+        <div class="form-group">
+          <label>Confirmer le mot de passe *</label>
+          <input type="password" [(ngModel)]="createUserForm.password_confirmation" name="password_confirmation" required>
+        </div>
+        <div class="form-group">
+          <label>Téléphone</label>
+          <input type="tel" [(ngModel)]="createUserForm.phone" name="phone">
+        </div>
+        <div class="form-group">
+          <label>Adresse</label>
+          <input type="text" [(ngModel)]="createUserForm.address" name="address">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Ville</label>
+            <input type="text" [(ngModel)]="createUserForm.city" name="city">
+          </div>
+          <div class="form-group">
+            <label>Code postal</label>
+            <input type="text" [(ngModel)]="createUserForm.postal_code" name="postal_code">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Date de naissance</label>
+          <input type="date" [(ngModel)]="createUserForm.date_of_birth" name="date_of_birth">
+        </div>
+        <div class="form-group">
+          <label>Genre</label>
+          <select [(ngModel)]="createUserForm.gender" name="gender">
+            <option value="">Sélectionner</option>
+            <option value="M">Masculin</option>
+            <option value="F">Féminin</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nationalité</label>
+          <input type="text" [(ngModel)]="createUserForm.nationality" name="nationality">
+        </div>
+        <div class="form-group">
+          <label>Profession</label>
+          <input type="text" [(ngModel)]="createUserForm.profession" name="profession">
+        </div>
+        <div class="form-group">
+          <label>Revenus annuels</label>
+          <input type="number" [(ngModel)]="createUserForm.annual_income" name="annual_income">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closeModals()">Annuler</button>
+          <button type="submit" class="btn-primary" [disabled]="loading">
+            <span *ngIf="loading">Création...</span>
+            <span *ngIf="!loading">Créer</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal modification utilisateur -->
+<div *ngIf="showEditUserModal" class="modal-overlay" (click)="closeModals()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Modifier l'utilisateur</h3>
+      <button class="close-btn" (click)="closeModals()">×</button>
+    </div>
+    <div class="modal-body">
+      <form (ngSubmit)="updateUser()">
+        <div class="form-group">
+          <label>Nom *</label>
+          <input type="text" [(ngModel)]="editUserForm.name" name="name" required>
+        </div>
+        <div class="form-group">
+          <label>Email *</label>
+          <input type="email" [(ngModel)]="editUserForm.email" name="email" required>
+        </div>
+        <div class="form-group">
+          <label>Téléphone</label>
+          <input type="tel" [(ngModel)]="editUserForm.phone" name="phone">
+        </div>
+        <div class="form-group">
+          <label>Adresse</label>
+          <input type="text" [(ngModel)]="editUserForm.address" name="address">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Ville</label>
+            <input type="text" [(ngModel)]="editUserForm.city" name="city">
+          </div>
+          <div class="form-group">
+            <label>Code postal</label>
+            <input type="text" [(ngModel)]="editUserForm.postal_code" name="postal_code">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Date de naissance</label>
+          <input type="date" [(ngModel)]="editUserForm.date_of_birth" name="date_of_birth">
+        </div>
+        <div class="form-group">
+          <label>Genre</label>
+          <select [(ngModel)]="editUserForm.gender" name="gender">
+            <option value="">Sélectionner</option>
+            <option value="M">Masculin</option>
+            <option value="F">Féminin</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nationalité</label>
+          <input type="text" [(ngModel)]="editUserForm.nationality" name="nationality">
+        </div>
+        <div class="form-group">
+          <label>Profession</label>
+          <input type="text" [(ngModel)]="editUserForm.profession" name="profession">
+        </div>
+        <div class="form-group">
+          <label>Revenus annuels</label>
+          <input type="number" [(ngModel)]="editUserForm.annual_income" name="annual_income">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closeModals()">Annuler</button>
+          <button type="submit" class="btn-primary" [disabled]="loading">
+            <span *ngIf="loading">Modification...</span>
+            <span *ngIf="!loading">Modifier</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal suppression utilisateur -->
+<div *ngIf="showDeleteUserModal" class="modal-overlay" (click)="closeModals()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Confirmer la suppression</h3>
+      <button class="close-btn" (click)="closeModals()">×</button>
+    </div>
+    <div class="modal-body">
+      <p>Êtes-vous sûr de vouloir supprimer l'utilisateur <strong>{{ selectedUser?.name }}</strong> ?</p>
+      <p class="warning">Cette action est irréversible.</p>
+      <div class="modal-actions">
+        <button class="btn-secondary" (click)="closeModals()">Annuler</button>
+        <button class="btn-danger" (click)="deleteUser()" [disabled]="loading">
+          <span *ngIf="loading">Suppression...</span>
+          <span *ngIf="!loading">Supprimer</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal configuration -->
+<div *ngIf="showConfigModal" class="modal-overlay" (click)="closeModals()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Configuration système</h3>
+      <button class="close-btn" (click)="closeModals()">×</button>
+    </div>
+    <div class="modal-body">
+      <form (ngSubmit)="updateSystemConfig()">
+        <div class="form-group">
+          <label>Nom de l'application *</label>
+          <input type="text" [(ngModel)]="configForm.app_name" name="app_name" required>
+        </div>
+        <div class="form-group">
+          <label>Version *</label>
+          <input type="text" [(ngModel)]="configForm.app_version" name="app_version" required>
+        </div>
+        <div class="form-group">
+          <label>Taille max des fichiers *</label>
+          <input type="text" [(ngModel)]="configForm.max_file_size" name="max_file_size" required>
+        </div>
+        <div class="form-group">
+          <label>Timeout de session (minutes) *</label>
+          <input type="number" [(ngModel)]="configForm.session_timeout" name="session_timeout" required>
+        </div>
+        <div class="form-group">
+          <label>
+            <input type="checkbox" [(ngModel)]="configForm.email_notifications" name="email_notifications">
+            Activer les notifications email
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closeModals()">Annuler</button>
+          <button type="submit" class="btn-primary" [disabled]="loading">
+            <span *ngIf="loading">Modification...</span>
+            <span *ngIf="!loading">Modifier</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

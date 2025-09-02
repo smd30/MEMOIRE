@@ -1,59 +1,115 @@
-# Frontend
+# KDSAssur - Frontend Angular
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.1.3.
+## Description
+Frontend Angular pour la plateforme d'assurance automobile KDSAssur, avec une interface moderne et responsive.
 
-## Development server
+## Fonctionnalités
+- **Page d'accueil** avec design moderne
+- **Header** avec logo, navigation et bouton de connexion
+- **Section Hero** avec appel à l'action et illustration
+- **Design responsive** pour tous les appareils
+- **Palette de couleurs** : Bleu foncé (#1e3a8a) et Orange vif (#f97316)
 
-To start a local development server, run:
+## Structure du Projet
+```
+src/
+├── app/
+│   ├── components/
+│   │   ├── header/          # Composant d'en-tête
+│   │   └── hero/            # Composant de section principale
+│   ├── pages/
+│   │   └── home/            # Page d'accueil
+│   ├── app.component.ts     # Composant principal
+│   ├── app.routes.ts        # Configuration des routes
+│   └── app.config.ts        # Configuration de l'application
+├── styles.css               # Styles globaux
+└── main.ts                  # Point d'entrée
+```
 
+## Composants
+
+### Header Component
+- Logo KDSAssur (KDS en bleu, Assur en orange)
+- Informations de contact (+221 33 835 38 12)
+- Icônes des réseaux sociaux (Facebook, WhatsApp)
+- Bouton "Se Connecter"
+- Navigation : ACCUEIL, MES VEHICULES, A PROPOS, CONTACT
+
+### Hero Component
+- Titre principal en blanc sur fond bleu foncé
+- Boutons d'action : DEVIS et SOUSCRIRE
+- Illustration du smartphone avec attestation d'assurance
+- Détails du véhicule (immatriculation, marque, etc.)
+- QR code simulé
+
+## Installation et Démarrage
+
+### Prérequis
+- Node.js (version 18 ou supérieure)
+- npm ou yarn
+- Angular CLI
+
+### Installation des dépendances
+```bash
+npm install
+```
+
+### Démarrage en mode développement
 ```bash
 ng serve
 ```
+L'application sera accessible à l'adresse : http://localhost:4200
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
+### Build de production
 ```bash
 ng build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
+### Tests
 ```bash
 ng test
 ```
 
-## Running end-to-end tests
+## Technologies Utilisées
+- **Angular 17** - Framework principal
+- **CSS3** - Styles et animations
+- **Font Awesome** - Icônes
+- **Responsive Design** - Mobile-first approach
 
-For end-to-end (e2e) testing, run:
+## Palette de Couleurs
+- **Bleu principal** : #1e3a8a (Bleu foncé)
+- **Orange accent** : #f97316 (Orange vif)
+- **Blanc** : #ffffff
+- **Gris clair** : #f0f0f0
+- **Gris foncé** : #333333
 
+## Responsive Design
+- **Desktop** : ≥1024px
+- **Tablet** : 768px - 1023px
+- **Mobile** : <768px
+- **Small Mobile** : <480px
+
+## Fonctionnalités à Venir
+- [ ] Formulaire de devis
+- [ ] Système d'authentification
+- [ ] Dashboard client
+- [ ] Gestion des véhicules
+- [ ] Système de paiement
+- [ ] Génération d'attestations
+
+## Structure des Données
+L'application est conçue pour fonctionner avec l'API Laravel backend qui gère :
+- Utilisateurs et authentification
+- Véhicules et contrats
+- Devis et calculs de primes
+- Paiements et attestations
+
+## Développement
+Pour ajouter de nouveaux composants :
 ```bash
-ng e2e
+ng generate component components/nom-du-composant
+ng generate component pages/nom-de-la-page
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Support
+Pour toute question ou problème, consultez la documentation Angular ou contactez l'équipe de développement.

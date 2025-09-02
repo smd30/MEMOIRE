@@ -1,0 +1,62 @@
+<header class="header">
+  <!-- Bande supérieure -->
+
+
+  <!-- Bande de navigation principale -->
+  <div class="header-main">
+    <div class="logo">
+      <span class="logo-text">KDS</span>
+      <span class="logo-accent">Assur</span>
+    </div>
+             <nav class="nav-menu">
+           <a href="#" class="nav-link" (click)="navigateTo('home'); $event.preventDefault()">ACCUEIL</a>
+           <a href="#" class="nav-link" (click)="navigateTo('vehicles'); $event.preventDefault()">MES VEHICULES</a>
+           <a href="#" class="nav-link" (click)="navigateTo('devis'); $event.preventDefault()">DEVIS</a>
+           <a href="#" class="nav-link" (click)="navigateTo('contrats'); $event.preventDefault()">CONTRATS</a>
+           <a href="#" class="nav-link" (click)="navigateTo('sinistres'); $event.preventDefault()">SINISTRES</a>
+         </nav>
+    <!-- État non connecté -->
+    <button class="btn-connect" *ngIf="!isAuthenticated" (click)="navigateTo('login')">
+      <i class="connect-icon"></i>
+      Se Connecter
+    </button>
+
+    <!-- État connecté -->
+    <div class="user-menu" *ngIf="isAuthenticated">
+      <span class="user-name">{{ currentUser?.name }}</span>
+      <button class="btn-logout" (click)="logout()">
+        <i class="logout-icon"></i>
+        Déconnexion
+      </button>
+    </div>
+  </div>
+
+  <!-- Menu mobile -->
+  <div class="mobile-menu-toggle" (click)="toggleMobileMenu()">
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+
+         <div class="mobile-menu" *ngIf="isMobileMenuOpen">
+         <a href="#" class="mobile-nav-link" (click)="navigateTo('home'); $event.preventDefault()">ACCUEIL</a>
+         <a href="#" class="mobile-nav-link" (click)="navigateTo('vehicles'); $event.preventDefault()">MES VEHICULES</a>
+         <a href="#" class="mobile-nav-link" (click)="navigateTo('devis'); $event.preventDefault()">DEVIS</a>
+         <a href="#" class="mobile-nav-link" (click)="navigateTo('contrats'); $event.preventDefault()">CONTRATS</a>
+         <a href="#" class="mobile-nav-link" (click)="navigateTo('sinistres'); $event.preventDefault()">SINISTRES</a>
+         <!-- État non connecté mobile -->
+         <button class="mobile-btn-connect" *ngIf="!isAuthenticated" (click)="navigateTo('login')">
+           <i class="connect-icon">🔐</i>
+           Se Connecter
+         </button>
+
+         <!-- État connecté mobile -->
+         <div class="mobile-user-menu" *ngIf="isAuthenticated">
+           <span class="mobile-user-name">{{ currentUser?.name }}</span>
+           <button class="mobile-btn-logout" (click)="logout()">
+             <i class="logout-icon">🚪</i>
+             Déconnexion
+           </button>
+         </div>
+       </div>
+</header>
